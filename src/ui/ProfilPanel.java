@@ -31,7 +31,10 @@ public class ProfilPanel extends Ecran {
 
     static void afficherHandle(JLabel label, Utilisateur u) {
         String handle = u.aUnHandle() ? u.getHandleCf() : "Compte non lié";
-        Integer rating = u.getRatingActuel();
+        afficherHandle(label, handle, u.getRatingActuel());
+    }
+
+    static void afficherHandle(JLabel label, String handle, Integer rating) {
         label.setText(handle);
         if (rating == null) label.setForeground(Color.BLACK);
         else if (rating < 1200) label.setForeground(Color.GRAY);
@@ -42,7 +45,7 @@ public class ProfilPanel extends Ecran {
         else if (rating < 2400) label.setForeground(new Color(0xFF8C00));
         else {
             label.setForeground(Color.RED);
-            if (rating >= 3000 && u.aUnHandle()) {
+            if (rating >= 3000 && !handle.isEmpty()) {
                 label.setText("<html><font color='#000000'>" + handle.charAt(0)
                         + "</font>" + handle.substring(1) + "</html>");
             }

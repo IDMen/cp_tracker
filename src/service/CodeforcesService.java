@@ -50,14 +50,18 @@ public class CodeforcesService {
     }
 
     public static final class HandleVerifie {
-        private final String valeur;
+        private final Duel.Profil infos;
 
-        private HandleVerifie(String valeur) { this.valeur = valeur; }
-        public String valeur() { return valeur; }
+        private HandleVerifie(JsonObject u) {
+            infos = new Duel.Profil(texte(u, "handle"), entier(u, "rating"),
+                    entier(u, "maxRating"), texte(u, "rank"), texte(u, "titlePhoto"));
+        }
+        public String valeur() { return infos.handle(); }
+        public Duel.Profil infos() { return infos; }
     }
 
     public HandleVerifie verifierHandle(String handle) throws IOException, InterruptedException {
-        return new HandleVerifie(profil(handle).get("handle").getAsString());
+        return new HandleVerifie(profil(handle));
     }
 
     public DonneesCodeforces charger(String handle)
@@ -136,11 +140,15 @@ public class CodeforcesService {
     public record Envoi(long id, int concours, String indice, long date, String verdict) {}
 
     public List<Envoi> envois(String handle, long depuis) throws IOException, InterruptedException {
+        return envois(handle, depuis, false);
+    }
+
+    List<Envoi> envois(String handle, long depuis, boolean individuel) throws IOException, InterruptedException {
         String h = URLEncoder.encode(handle, StandardCharsets.UTF_8);
         List<Envoi> liste = new ArrayList<>();
         Set<Long> vus = new HashSet<>();
         int taille = 1000;
-        for (int debut = 1; ; debut += taille) {
+        for (int debut = 1; ; ) {
             JsonElement resultat = appeler("user.status?handle=" + h + "&from=" + debut + "&count=" + taille);
             if (!(resultat instanceof JsonArray page)) throw new IOException(INDISPONIBLE);
             boolean anciens = false;
@@ -155,13 +163,22 @@ public class CodeforcesService {
                     continue;
                 }
                 JsonObject pb = s.getAsJsonObject("problem");
+                if (individuel) {
+                    JsonObject auteur = s.getAsJsonObject("author");
+                    JsonArray membres = auteur.getAsJsonArray("members");
+                    if (auteur.has("teamId") || auteur.has("teamName") || membres.size() != 1
+                            || !handle.equalsIgnoreCase(texte(membres.get(0).getAsJsonObject(), "handle")))
+                        continue;
+                }
                 if (pb.has("contestId")) {
+                    if (texte(pb, "index") == null) throw new IOException("Historique Codeforces incomplet.");
                     String verdict = s.get("verdict") instanceof JsonPrimitive v ? v.getAsString() : null;
                     liste.add(new Envoi(id, pb.get("contestId").getAsInt(), texte(pb, "index"), date, verdict));
                 }
             }
-            if (anciens || page.size() < taille) return liste;
+            if (anciens || page.isEmpty() || depuis > 0 && page.size() < taille) return liste;
             if (avant == vus.size()) throw new IOException("Historique Codeforces incomplet.");
+            debut += page.size();
         }
     }
 
@@ -295,11 +312,11 @@ public class CodeforcesService {
     }
 
     private static Integer entier(JsonObject o, String cle) {
-        return o.has(cle) ? o.get(cle).getAsInt() : null;
+        return o.get(cle) instanceof JsonPrimitive v ? v.getAsInt() : null;
     }
 
     private static String texte(JsonObject o, String cle) {
-        return o.has(cle) ? o.get(cle).getAsString() : null;
+        return o.get(cle) instanceof JsonPrimitive v ? v.getAsString() : null;
     }
 
     private static LocalDateTime date(JsonElement secondes) {

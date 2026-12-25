@@ -33,6 +33,7 @@ public class FenetrePrincipale extends JFrame implements ActionListener {
         ajouter("Recommandations", new RecommandationPanel(this));
         ajouter("Ma liste", new ListePanel(this));
         ajouter("Contests", new ContestPanel(this));
+        ajouter("Défis 1v1", new ArenaPanel(this));
         setSize(1120, 700);
         setMinimumSize(new Dimension(1000, 620));
         setLocationRelativeTo(null);

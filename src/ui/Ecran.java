@@ -7,7 +7,7 @@ import javax.swing.border.EmptyBorder;
 import model.Utilisateur;
 import util.Messages;
 
-// Classe mère des 5 écrans : même titre, mêmes marges, même chargement
+// Classe mère des écrans : même titre, mêmes marges, même chargement
 public abstract class Ecran extends JPanel {
 
     protected final FenetrePrincipale fenetre;
